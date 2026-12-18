@@ -196,7 +196,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 
 #mute{position:fixed;top:calc(40px + env(safe-area-inset-top,0px));right:12px;z-index:41;width:38px;height:38px;border-radius:50%;font-size:1.05rem;background:rgba(10,10,20,.45);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(8px);display:grid;place-items:center}
 #mute.off{opacity:.6}
-#gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,#2a1240,#000 75%);opacity:0;pointer-events:none;transition:opacity .5s;cursor:pointer}
+#gate{-webkit-tap-highlight-color:transparent;position:fixed;inset:0;z-index:100;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,#2a1240,#000 75%);opacity:0;pointer-events:none;transition:opacity .5s;cursor:pointer}
 #gate.show{opacity:1;pointer-events:auto}
 #gate.gone{opacity:0;pointer-events:none}
 #gate .gi{font-size:4.5rem;animation:gb 1.4s ease-in-out infinite alternate}
@@ -340,7 +340,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 </section>
 
 <div id="gate"><div><div class="gi">🎂</div><p class="script gt">A little surprise for <span class="nm">Samiksha</span></p><p class="gs">tap anywhere to begin ✨</p></div></div>
-<audio id="bgm" src="audio/music.mp3" loop preload="auto"></audio>
+<audio id="bgm" src="audio/music.mp3" loop preload="auto" playsinline></audio>
 <button id="mute" aria-label="Toggle music" title="Music on/off">🔊</button>
 <div id="label"></div>
 <div id="copy">© <b>@neverfades.away</b></div>

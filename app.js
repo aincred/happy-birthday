@@ -834,16 +834,29 @@ function begin() {
   go(0);
 }
 const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+/* Mobile browsers (iOS Safari especially) only unlock sound from a real tap: touchend / click,
+   not pointerdown. Retry on every such tap until the audio is actually playing. */
+function unlockAudio() {
+  if (!musicOn || !bgm.paused) return;
+  const p = bgm.play();
+  if (p && p.catch) p.catch(() => {});
+}
+['touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, unlockAudio, true));
+function showGate() {
+  gate.classList.add('show');
+  const tap = e => {
+    gate.removeEventListener('click', tap); gate.removeEventListener('touchend', tap);
+    if (musicOn) { bgm.muted = false; const p = bgm.play(); if (p && p.catch) p.catch(() => {}); }
+    begin();
+  };
+  gate.addEventListener('click', tap);
+  gate.addEventListener('touchend', tap);
+  window.addEventListener('keydown', tap, { once: true });
+}
 Promise.race([fontsReady, new Promise(r => setTimeout(r, 1500))]).then(() => {
   let attempt;
   try { attempt = bgm.play(); } catch (e) { attempt = null; }
-  if (attempt && attempt.then) {
-    attempt.then(begin).catch(() => {
-      gate.classList.add('show');
-      const tap = () => { musicOn && bgm.play().catch(() => {}); begin(); };
-      gate.addEventListener('pointerdown', tap, { once: true });
-      window.addEventListener('keydown', tap, { once: true });
-    });
-  } else { gate.classList.add('show'); gate.addEventListener('pointerdown', () => { bgm.play().catch(() => {}); begin(); }, { once: true }); }
+  if (attempt && attempt.then) attempt.then(begin).catch(showGate);
+  else showGate();
 });
 })();

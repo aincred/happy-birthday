@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy Birthday – A Seven Scene Surprise</title>
+<meta name="claude:search" content="An interactive seven-scene birthday greeting. A glowing 3D generative flower, an animated SVG garden, a candle cake you can blow out, 3D balloons to pop and a gift box to open, a chat with a friend, two party rabbits clinking glasses, and a fireworks finale. Navigate with arrows, scroll or swipe. Built with three.js and anime.js.">
+<meta name="author" content="@neverfades.away">
+<meta name="copyright" content="© 2026 @neverfades.away. All rights reserved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Fredoka:wght@400;600&family=Lato:ital,wght@1,300&display=swap" rel="stylesheet">
+<style>
+:root{--font:'Fredoka',system-ui,sans-serif;--script:'Dancing Script',cursive;--vh:1vh;--u:clamp(.7px,min(.26vw,calc(.16*var(--vh))),1.5px)}
+@supports (height:1dvh){:root{--vh:1dvh}}
+html{font-size:clamp(16px,calc(8px + 1.1vmin),22px);-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:var(--font)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* layers */
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .8s}
+#gl.on{opacity:1}
+.bgl{position:fixed;inset:0;z-index:0;opacity:0;transition:opacity .9s}
+.bgl.on{opacity:1}
+#fx{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.cf{position:absolute;width:9px;height:14px;border-radius:2px;will-change:transform}
+.scene{position:fixed;inset:0;z-index:2;visibility:hidden;opacity:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 16px 84px;text-align:center}
+.scene.active{visibility:visible}
+.scene button,.scene input,.scene textarea,.chat,.ui{pointer-events:auto}
+.script{font-family:var(--script);font-weight:600}
+.pill{padding:12px 26px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(8px);font-size:1.05rem;letter-spacing:.3px;transition:transform .2s,background .2s}
+.pill:hover{transform:translateY(-2px);background:rgba(255,255,255,.26)}
+
+/* nav */
+#nav{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;background:rgba(10,10,20,.45);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18)}
+#nav .arrow{width:34px;height:34px;border-radius:50%;font-size:1.1rem;line-height:34px;background:rgba(255,255,255,.12)}
+#nav .arrow:hover{background:rgba(255,255,255,.28)}
+#nav .arrow:disabled{opacity:.3;cursor:default}
+#dots{display:flex;gap:8px;align-items:center}
+#dots button{width:10px;height:10px;border-radius:10px;background:rgba(255,255,255,.4);transition:width .3s,background .3s}
+#dots button.on{width:28px;background:#fff}
+#label{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:16px;z-index:40;font-size:.85rem;opacity:.75;letter-spacing:1px;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+
+#copy{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:16px;z-index:41;text-align:left;font-size:.85rem;letter-spacing:.5px;color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.7);pointer-events:none}
+#copy b{font-weight:600}
+
+/* 1 hero */
+#s1{justify-content:flex-end;padding-bottom:104px}
+#hbd{font-size:clamp(2.2rem,min(8.5vw,calc(12*var(--vh))),5.6rem);font-weight:600;letter-spacing:2px;text-shadow:0 0 22px rgba(255,110,220,.75),0 0 60px rgba(120,80,255,.5);line-height:1.05}
+.ch{display:inline-block}
+.heroname{font-size:clamp(1.8rem,5vw,3rem);margin:4px 0 14px;color:#ffd6f5;text-shadow:0 0 18px rgba(255,150,230,.7)}
+.hint{font-size:.85rem;opacity:.65;margin-top:12px}
+
+/* 2 garden */
+#s2{justify-content:flex-start;padding-top:max(52px,calc(3*var(--vh)))}
+.gtitle{font-size:clamp(1.6rem,4.6vw,2.8rem);color:#fff;text-shadow:0 0 16px rgba(100,193,187,.6)}
+.gsub{font-size:.95rem;color:#64C1BB;margin-top:2px}
+#garden{height:min(calc(68*var(--vh)),92vw,calc(100*var(--vh) - 200px));width:auto;margin-top:6px;overflow:visible}
+.stem{fill:none;stroke:#21A5AF;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.stem.thin{stroke-width:1.6}
+.leaf,.bud,.bloom,.sway{transform-origin:0 0;transform-box:view-box}
+
+/* 3 cake */
+#s3{color:#8b6a60;font-family:'Lato',var(--font);font-style:italic;font-weight:300}
+.cakewrap{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:calc(72*var(--u))}
+.tier{position:relative;border-radius:calc(14*var(--u)) calc(14*var(--u)) calc(10*var(--u)) calc(10*var(--u));box-shadow:inset 0 -10px 0 rgba(0,0,0,.08)}
+.drip{position:absolute;left:0;right:0;top:-2px;height:calc(26*var(--u));border-radius:calc(14*var(--u)) calc(14*var(--u)) 0 0;background:radial-gradient(circle at calc(14*var(--u)) 0,#fefae9 calc(13*var(--u)),transparent calc(14*var(--u))) 0 0/calc(28*var(--u)) calc(26*var(--u)) repeat-x,linear-gradient(#fefae9,#fefae9) 0 0/100% calc(8*var(--u)) no-repeat}
+.t1{width:calc(290*var(--u));height:calc(74*var(--u));background:linear-gradient(#8b6a60,#6f5249)}
+.t2{width:calc(224*var(--u));height:calc(64*var(--u));background:linear-gradient(#a88679,#8b6a60)}
+.t3{width:calc(158*var(--u));height:calc(56*var(--u));background:linear-gradient(#c79a8a,#a88679)}
+.plate{width:calc(340*var(--u));height:calc(12*var(--u));border-radius:50%;background:#fefae9;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.candles{position:absolute;top:calc(-44*var(--u));left:0;right:0;display:flex;justify-content:space-around;padding:0 calc(14*var(--u))}
+.candle{position:relative;width:calc(8*var(--u));height:calc(40*var(--u));border-radius:4px;background:#fff linear-gradient(transparent 22%,rgba(255,0,0,.4) 22% 30%,transparent 30% 48%,rgba(255,0,0,.4) 48% 56%,transparent 56%)}
+.flame{position:absolute;left:50%;top:calc(-22*var(--u));margin-left:calc(-5*var(--u));width:calc(10*var(--u));height:calc(20*var(--u));border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:radial-gradient(circle at 50% 70%,#fffbd0,#ffc23a 55%,#ff6a00);box-shadow:0 0 22px 8px rgba(255,200,90,.55);transform-origin:50% 100%}
+.smoke{position:absolute;left:50%;top:-16px;margin-left:-4px;width:8px;height:8px;border-radius:50%;background:rgba(120,100,100,.5)}
+.cakehead{font-size:clamp(1.3rem,4vw,2rem);margin-top:26px}
+.cakenote{min-height:1.6em;margin:6px 0 12px;font-size:1.05rem}
+#blow{color:#8b6a60;background:rgba(255,255,255,.55);border-color:rgba(139,106,96,.4)}
+
+/* 4 balloons */
+#s4{justify-content:flex-start;padding-top:max(52px,calc(5*var(--vh)))}
+#s4 *{pointer-events:none}
+.bt{font-size:clamp(1.6rem,5vw,3rem);text-shadow:0 2px 16px rgba(0,0,0,.4)}
+.bs{opacity:.9;margin-top:4px;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+#giftMsg{position:absolute;bottom:calc(26*var(--vh));left:50%;transform:translateX(-50%);width:min(88vw,28rem);font-size:1.15rem;padding:14px 20px;border-radius:18px;background:rgba(20,10,50,.55);backdrop-filter:blur(8px);opacity:0}
+
+/* 5 chat */
+.chat{width:min(92vw,23.75rem);height:min(calc(74*var(--vh)),33.75rem);border-radius:22px;overflow:hidden;background:rgba(0,0,0,.45);box-shadow:0 8px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;text-align:left;backdrop-filter:blur(14px)}
+.chat-title{position:relative;padding:12px 14px 12px 62px;background:rgba(0,0,0,.25);text-transform:uppercase}
+.chat-title h1{font-size:.8rem;font-weight:600}
+.chat-title h2{font-size:.62rem;font-weight:400;letter-spacing:1px;color:rgba(255,255,255,.55)}
+.avatar{position:absolute;left:12px;top:9px;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:linear-gradient(135deg,#ffd36e,#ff7aa8);display:grid;place-items:center;font-size:1.2rem}
+.messages{flex:1;overflow-y:auto;padding:14px 12px 20px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.message{position:relative;max-width:78%;padding:8px 12px;font-size:.88rem;line-height:1.4;border-radius:14px 14px 14px 3px;background:rgba(0,0,0,.35);color:rgba(255,255,255,.88);align-self:flex-start;transform-origin:0 100%}
+.message.me{align-self:flex-end;border-radius:14px 14px 3px 14px;background:linear-gradient(120deg,#248A52,#257287);color:#fff;transform-origin:100% 100%}
+.message small{display:block;margin-top:3px;font-size:.62rem;opacity:.5}
+.typing{display:flex;gap:4px;padding:12px 14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.6);animation:bob .6s ease-in-out infinite alternate}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bob{to{transform:translateY(-6px)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+.chips button{font-size:.76rem;padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08)}
+.chips button:hover{background:rgba(255,255,255,.22)}
+.message-box{display:flex;gap:8px;padding:10px;background:rgba(0,0,0,.3)}
+.message-box textarea{flex:1;resize:none;height:32px;background:none;border:0;outline:0;color:#fff;font:inherit;font-size:.88rem;padding-top:6px}
+.message-box button{padding:6px 14px;border-radius:12px;background:#248A52;font-size:.75rem;text-transform:uppercase}
+.message-box button:hover{background:#1D7745}
+
+/* 6 party */
+#party{width:min(96vw,980px);height:auto;max-height:min(calc(66*var(--vh)),calc(100*var(--vh) - 200px))}
+.party-t{font-size:clamp(1.5rem,4.4vw,2.6rem);margin-bottom:4px;color:#ffe9a8}
+.ear{transform-box:fill-box;transform-origin:50% 100%}
+.lean,.breathe,.glass{transform-origin:0 0;transform-box:view-box}
+
+
+/* 7 memories */
+#s7{padding-bottom:96px;justify-content:flex-start;padding-top:max(52px,calc(4*var(--vh)))}
+.gal{display:grid;place-items:center;width:min(96vw,980px);height:min(calc(66*var(--vh)),38rem);margin-top:6px}
+.pol{grid-area:1/1;width:min(50vw,14.75rem,calc((66*var(--vh) - 2.6rem)*.5625));background:#fff;padding:9px 9px 34px;border-radius:6px;box-shadow:0 14px 38px rgba(0,0,0,.5);cursor:pointer;position:relative;will-change:transform}
+.pol img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:3px;background:#ddd}
+.pol span{position:absolute;left:0;right:0;bottom:7px;font:600 1.15rem var(--script);color:#7a4a5e}
+.memt{font-size:clamp(1.6rem,4.6vw,2.8rem);text-shadow:0 0 18px rgba(255,150,230,.6)}
+.mems{opacity:.8;font-size:.9rem;margin-top:2px}
+/* 8 letter */
+#s8{color:#5b3f4a}
+.letter{width:min(92vw,36rem);max-height:min(calc(74*var(--vh)),42rem);overflow-y:auto;background:rgba(255,250,244,.95);border-radius:20px;padding:22px 24px 26px;box-shadow:0 14px 44px rgba(120,60,80,.3);text-align:left;scrollbar-width:thin}
+.letter .av{width:86px;height:86px;border-radius:50%;object-fit:cover;object-position:50% 25%;display:block;margin:-4px auto 8px;border:4px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.letter h2{text-align:center;font-size:2rem;color:#c2476f;margin-bottom:10px}
+.letter p{font-size:1.02rem;line-height:1.65;margin:0 0 12px;word-break:break-word}
+.letter .sig{text-align:center;font-size:1.6rem;font-family:var(--script);font-weight:600;color:#c2476f;margin:4px 0 0}
+.finphoto{width:clamp(84px,calc(16*var(--vh)),130px);height:clamp(84px,calc(16*var(--vh)),130px);border-radius:50%;object-fit:cover;object-position:50% 25%;border:4px solid rgba(255,255,255,.85);box-shadow:0 0 34px rgba(255,160,220,.7);margin-bottom:8px}
+
+/* 9 finale */
+.fin{font-size:clamp(2.4rem,min(9vw,calc(13*var(--vh))),6rem);font-weight:600;text-shadow:0 0 28px rgba(255,200,120,.8),0 0 70px rgba(255,80,160,.5);line-height:1.05}
+.finname{font-size:clamp(2rem,6vw,3.6rem);color:#ffd6f5;margin:4px 0 8px}
+.finsub{max-width:520px;opacity:.9;margin-bottom:18px;line-height:1.5}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+
+/* ───── responsive: phone / tablet / desktop ───── */
+.scene{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow:hidden}
+.message-box textarea{font-size:max(16px,.88rem)} /* stops iOS zooming on focus */
+.pill,.chips button,.message-box button{min-height:40px}
+#dots button{position:relative}
+#dots button::after{content:"";position:absolute;inset:-12px -4px} /* bigger tap area */
+#nav .arrow{width:40px;height:40px;line-height:40px}
+
+/* phones (portrait) */
+@media (max-width:600px){
+  #copy,#label{font-size:.72rem;letter-spacing:.3px}
+  #nav{bottom:calc(16px + env(safe-area-inset-bottom,0px));gap:6px;padding:6px 10px}
+  #dots{gap:6px}#dots button.on{width:20px}
+  .scene{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  #s1{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .letter{padding:18px 18px 22px}.letter h2{font-size:1.7rem}.letter p{font-size:1rem}
+  .message{max-width:84%}
+}
+
+/* tablets */
+@media (min-width:601px) and (max-width:1100px){
+  #nav{bottom:32px}
+}
+
+/* large screens */
+@media (min-width:1100px){
+  .letter{padding:30px 36px 34px}
+  .letter p{font-size:1.1rem}
+  .message{font-size:.95rem}
+  .pill{font-size:1.1rem}
+}
+
+/* short landscape screens (phones turned sideways) */
+@media (max-height:520px) and (orientation:landscape){
+  #nav{bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:4px 10px}
+  #nav .arrow{width:32px;height:32px;line-height:32px}
+  .scene{padding-bottom:56px;padding-top:36px}
+  #s1{padding-bottom:56px;padding-top:36px}
+  .hint,.gsub,.finsub,.mems{display:none}
+  .heroname{margin:0 0 6px}
+  #s2,#s4,#s7{padding-top:34px}
+  #garden{height:calc(100*var(--vh) - 130px)}
+  #s3{display:grid;grid-template-columns:auto auto;column-gap:clamp(20px,6vw,60px);align-content:center;justify-content:center}
+  #s3 .cakewrap{grid-row:1/4;grid-column:1;align-self:center}
+  #s3 .cakehead,#s3 .cakenote,#s3 #blow{grid-column:2;margin-top:0;justify-self:center}
+  #s3 .cakehead{align-self:end}#s3 #blow{align-self:start}
+  .chat{height:calc(100*var(--vh) - 100px)}
+  #party{max-height:calc(100*var(--vh) - 130px)}
+  .party-t{margin-bottom:0;font-size:1.3rem}
+  .gal{height:calc(100*var(--vh) - 100px)}
+  .letter{max-height:calc(100*var(--vh) - 100px)}
+  .letter .av{width:56px;height:56px}
+  .finphoto{width:64px;height:64px;margin-bottom:2px}
+  .row{gap:8px}
+}
+</style>
+</head>
+<body>
+
+<!-- background layers, one per scene -->
+<div id="bgs">
+  <div class="bgl" style="background:radial-gradient(ellipse at 50% 40%,#150a24,#000 70%)"></div>
+  <div class="bgl" style="background:#131b21"></div>
+  <div class="bgl" style="background:linear-gradient(135deg,#ee9ca7,#ffdde1)"></div>
+  <div class="bgl" style="background:linear-gradient(180deg,#141e4d,#5a2a83 62%,#e8758f)"></div>
+  <div class="bgl" style="background:linear-gradient(135deg,#044f48,#2a7561)"></div>
+  <div class="bgl" style="background:radial-gradient(ellipse at 50% 30%,#3a4660,#283242 60%,#1b2230)"></div>
+  <div class="bgl" style="background:radial-gradient(ellipse at 50% 40%,#3a2350,#150a24 75%)"></div>
+  <div class="bgl" style="background:linear-gradient(135deg,#ffd6e0,#ffe9c9)"></div>
+  <div class="bgl" style="background:radial-gradient(ellipse at 50% 100%,#1a1040,#05030f 70%)"></div>
+</div>
+<canvas id="gl"></canvas>
+<div id="fx"></div>
+
+<!-- 1 · Hero -->
+<section class="scene" id="s1" data-title="Welcome">
+  <h1 id="hbd" aria-label="Happy Birthday"></h1>
+  <p class="script heroname"><span class="nm">Samiksha</span> ✨</p>
+  <button class="pill" id="regrow">🌸 Grow a new flower</button>
+  <p class="hint">Scroll, swipe or use the arrows to explore</p>
+</section>
+
+<!-- 2 · Garden -->
+<section class="scene" id="s2" data-title="Garden">
+  <h2 class="script gtitle">A garden of wishes for <span class="nm">Samiksha</span></h2>
+  <p class="gsub">May every day bloom a little brighter</p>
+  <svg id="garden" viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g id="gdots"></g>
+    <g id="half"></g>
+    <use href="#half" transform="matrix(-1 0 0 1 640 0)"/>
+  </svg>
+</section>
+
+<!-- 3 · Cake -->
+<section class="scene" id="s3" data-title="Make a wish">
+  <div class="cakewrap" id="cake">
+    <div class="tier t3"><div class="drip"></div><div class="candles" id="candles"></div></div>
+    <div class="tier t2"><div class="drip"></div></div>
+    <div class="tier t1"><div class="drip"></div></div>
+    <div class="plate"></div>
+  </div>
+  <h2 class="cakehead">Make a wish, <span class="nm">Samiksha</span></h2>
+  <p class="cakenote" id="cakeNote">Close your eyes and think of something wonderful…</p>
+  <button class="pill" id="blow">Blow out the candles 🌬️</button>
+</section>
+
+<!-- 4 · Balloons -->
+<section class="scene" id="s4" data-title="Balloons">
+  <h2 class="script bt">Pop a balloon! 🎈</h2>
+  <p class="bs">Popped: <b id="popCount">0</b> · tap the gift 🎁 to open it</p>
+  <div id="giftMsg">🎁 Surprise! May this year hand you everything you hoped for, and a few things you never thought to ask.</div>
+</section>
+
+<!-- 5 · Chat -->
+<section class="scene" id="s5" data-title="Messages">
+  <div class="chat">
+    <div class="chat-title">
+      <h1>Birthday Hotline</h1><h2>@your_bestie · online</h2>
+      <div class="avatar">🐰</div>
+    </div>
+    <div class="messages" id="msgs"></div>
+    <div class="chips" id="chips"></div>
+    <div class="message-box">
+      <textarea id="msgIn" placeholder="Type a reply…" maxlength="200"></textarea>
+      <button id="msgSend">Send</button>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · Party -->
+<section class="scene" id="s6" data-title="Party">
+  <h2 class="script party-t">Cheers to you, <span class="nm">Samiksha</span>!</h2>
+  <svg id="party" viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g id="city"></g>
+    <path id="wire" d="M-10,36 Q200,112 400,54 T810,40" fill="none" stroke="#1a2032" stroke-width="3"/>
+    <g id="bulbs"></g>
+    <path id="bannerPath" d="M130,150 Q400,236 670,150" fill="none"/>
+    <text font-family="Fredoka,sans-serif" font-size="24" font-weight="600" fill="#ffd36e" letter-spacing="5"><textPath href="#bannerPath" startOffset="50%" text-anchor="middle">HAPPY BIRTHDAY</textPath></text>
+    <g id="sbal"></g>
+    <rect x="0" y="440" width="800" height="80" fill="#1d2433"/>
+    <rect x="86" y="262" width="628" height="130" rx="34" fill="#7e5a9b"/>
+    <g id="r1" transform="translate(250,408)"></g>
+    <g id="r2" transform="translate(550,408) scale(-1,1)"></g>
+    <rect x="108" y="372" width="584" height="76" rx="22" fill="#6b4a85"/>
+    <rect x="70" y="316" width="54" height="132" rx="24" fill="#5b3f73"/>
+    <rect x="676" y="316" width="54" height="132" rx="24" fill="#5b3f73"/>
+    <ellipse cx="400" cy="462" rx="74" ry="12" fill="#d9b48f"/>
+    <rect x="396" y="462" width="8" height="36" fill="#b89472"/>
+    <rect x="384" y="436" width="32" height="24" rx="6" fill="#ff8fab"/>
+    <path d="M382,438 q18,-16 36,0z" fill="#fefae9"/>
+    <rect x="399" y="414" width="3" height="16" fill="#fff"/>
+    <ellipse id="cupFlame" cx="400.5" cy="410" rx="3" ry="6" fill="#ffc23a" style="transform-box:fill-box;transform-origin:50% 100%"/>
+  </svg>
+  <button class="pill" id="cheers" style="margin-top:6px">Cheers 🥂</button>
+</section>
+
+<!-- 7 · Memories -->
+<section class="scene" id="s7" data-title="Memories">
+  <h2 class="script memt">Our favourite moments 📸</h2>
+  <p class="mems">tap a photo or just watch</p>
+  <div class="gal" id="gal"></div>
+</section>
+
+<!-- 8 · Letter -->
+<section class="scene" id="s8" data-title="A letter">
+  <div class="letter ui" id="letter">
+    <img class="av" src="img/photo06.jpg" alt="Samiksha">
+    <h2 class="script">For <span class="nm">Samiksha</span> 💌</h2>
+      <p>Happiest birthday <b class="nm">Samiksha</b> (my comfort) 😻✨🌟</p>
+      <p>as you know, loveee you so muchhhh reeee tuuuu khupppppppoooppoppp goad ahessss jevda baghavt tevda kami ahe</p>
+      <p>tuuu tijhya ayushat nehmi khush rhaaaaaaaaaaaa kadhich sad nako hous kadhich raduuui nakos plzzz ☺️☺️☺️💌💌💌</p>
+      <p>aniiii kadi hiiiiii kuthe hi tula vatla ki haaa you need me tar kadhiiii hiii message, call kahihi kar I will be there for you always</p>
+      <p>jasa tuuu majhyaa sathi thili ahes nehmi tuuuu khio support kela ahessss mala bakichyncha nhai mahiti mala ki tyana tu kashi vates kivha kahi blahh blahhh blahhh butttttttt you hya dunyetli cute cuter cutestfftttttttt mulgi ahess ✨✨🌟🌟🌟🌟🌟</p>
+      <p>ekdam bacchi ahesss yarrr bhondu shiiiii ashich rhaaa</p>
+      <p>and once again I loveeeeeee youuuuu aooooooooooo muchhhhhhhhhhhh andddddd happpppyyyyy birthdayyyyyyyyyyyyyy ☺️☺️☺️☺️☺️☺️☺️✨✨🌟🌟🌟🌟🥳🥳🥳🥳💋💋</p>
+    <p class="sig">— with all my love 💛</p>
+  </div>
+</section>
+
+<!-- 9 · Finale -->
+<section class="scene" id="s9" data-title="Finale">
+  <img class="finphoto" src="img/photo06.jpg" alt="Samiksha">
+  <h1 class="fin script">Happy Birthday!</h1>
+  <p class="script finname"><span class="nm">Samiksha</span> 🎆</p>
+  <p class="finsub">Here's to laughter that gets you in trouble, cake you can't finish and a year that's kind to you. Tap anywhere on the sky to launch a firework.</p>
+  <div class="row">
+    <button class="pill" id="launch">🎇 Launch fireworks</button>
+    <button class="pill" id="replay">↺ Replay from the start</button>
+  </div>
+</section>
+
+<div id="label"></div>
+<div id="copy">© <b>@neverfades.away</b></div>
+<nav id="nav" aria-label="Scenes">
+  <button class="arrow" id="prev" aria-label="Previous">‹</button>
+  <div id="dots"></div>
+  <button class="arrow" id="next" aria-label="Next">›</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

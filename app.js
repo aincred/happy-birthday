@@ -806,9 +806,44 @@ window.addEventListener('touchend', e => {
   if (Math.abs(d) > 70) go(cur + (d < 0 ? 1 : -1));
 }, { passive: true });
 
+/* ───────────── background music ───────────── */
+const bgm = $('#bgm'), muteBtn = $('#mute');
+let musicOn = true;
+bgm.volume = .6;
+function startMusic() { return bgm.play(); }
+muteBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  musicOn = !musicOn;
+  muteBtn.textContent = musicOn ? '🔊' : '🔇';
+  muteBtn.classList.toggle('off', !musicOn);
+  if (musicOn) bgm.play().catch(() => {}); else bgm.pause();
+});
+muteBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
 buildGarden();
 buildParty();
 setName('Samiksha');
-(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => go(0));
-setTimeout(() => { if (cur < 0) go(0); }, 1500);
+/* Autoplay: try to play at once. Browsers only allow sound after a touch/click,
+   so if it is blocked, show a "tap to begin" screen and start everything on that tap. */
+const gate = $('#gate');
+let begun = false;
+function begin() {
+  if (begun) return; begun = true;
+  gate.classList.add('gone');
+  setTimeout(() => gate.remove(), 600);
+  go(0);
+}
+const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+Promise.race([fontsReady, new Promise(r => setTimeout(r, 1500))]).then(() => {
+  let attempt;
+  try { attempt = bgm.play(); } catch (e) { attempt = null; }
+  if (attempt && attempt.then) {
+    attempt.then(begin).catch(() => {
+      gate.classList.add('show');
+      const tap = () => { musicOn && bgm.play().catch(() => {}); begin(); };
+      gate.addEventListener('pointerdown', tap, { once: true });
+      window.addEventListener('keydown', tap, { once: true });
+    });
+  } else { gate.classList.add('show'); gate.addEventListener('pointerdown', () => { bgm.play().catch(() => {}); begin(); }, { once: true }); }
+});
 })();
